@@ -120,7 +120,7 @@ class BackPop():
             used = name in cosmic_flags or name in SPECIAL_PARAMS or name in PER_STAR_FLAGS
             if not used:
                 unused.append(name)
-            print(f"  {name:<20} {'log-' if log else ''}uniform [{lo:g}, {hi:g}]"
+            print(f"  {name:<20} " + (f"log10-uniform: 10^[{lo:g}, {hi:g}]" if log else f"uniform [{lo:g}, {hi:g}]")
                   + ("" if used else "   <-- not a COSMIC flag, ignored"))
 
         print("\nCOSMIC flags (sampled parameters above override these):")
