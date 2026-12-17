@@ -27,6 +27,12 @@ NATAL_KICK_TRANSLATOR = {
     "omega": 3
 }
 
+# sampled names that BackPop handles itself (initial conditions, kick arrays, qcrit_array)
+SPECIAL_PARAMS = {"m1", "m2", "tb", "e", "metallicity", "tphys",
+                  "vk1", "phi1", "theta1", "omega1", "vk2", "phi2", "theta2", "omega2",
+                  "qMSlo", "qMS", "qHG", "qGB", "qCHeB", "qAGB", "qTPAGB", "qHeMS", "qHeGB", "qHeAGB",
+                  "alpha1_1", "alpha1_2"}
+
 EXTRA_PHASE_TABLE_COLS = ["vsys_1_total", "vsys_2_total"]
 
 
@@ -64,15 +70,17 @@ class BackPop():
     sampler : nautilus.Sampler
         Nautilus Sampler object used to perform the sampling.
     """
-    def __init__(self, config_file='params.ini'):
+    def __init__(self, config_file='params.ini', verbose=None):
         
         self.config_file = config_file
 
         # parse the configuration ini file, set flags and config
         self.config, self.flags, self.SSEDict, self.obs, self.var, self.fixed = parse_inifile(self.config_file)
         self.init_flags = self.flags.copy()
+        if verbose is not None:
+            self.config["verbose"] = verbose
         if self.config["verbose"]:
-            print(f"Initializing BackPop with {os.path.split(config_file)[-1]}")
+            self.print_flags()
 
         # create a scipy rv object for the likelihood
         # NOTE: currently assumes independent Gaussians (no correlated noise)
@@ -94,6 +102,31 @@ class BackPop():
 
         # METISSE tracks are loaded once (see set_SSEDict_flags) rather than on every likelihood call
         self._metisse_tracks_loaded = False
+
+    def print_flags(self):
+        """Print the priors and the COSMIC flag assumptions this run will use"""
+        cosmic_flags = {k for g in GROUPED_SETTINGS for k in GROUPED_SETTINGS[g]}
+        print(f"BackPop settings from {os.path.split(self.config_file)[-1]}")
+
+        print("\nFixed parameters:")
+        for name, value in self.fixed.items():
+            print(f"  {name:<20} = {value}")
+
+        print("\nPriors:")
+        unused = []
+        for name, lo, hi, log in zip(self.var["name"], self.var["min"], self.var["max"], self.var["log"]):
+            used = name in cosmic_flags or name in SPECIAL_PARAMS
+            if not used:
+                unused.append(name)
+            print(f"  {name:<20} " + (f"log10-uniform: 10^[{lo:g}, {hi:g}]" if log else f"uniform [{lo:g}, {hi:g}]")
+                  + ("" if used else "   <-- not a COSMIC flag, ignored"))
+
+        print("\nCOSMIC flags (sampled parameters above override these):")
+        for name, value in self.init_flags.items():
+            print(f"  {name:<20} = {value}")
+
+        if unused:
+            print(f"\nWARNING: {', '.join(unused)} never reach COSMIC, so their posteriors will equal the prior")
 
     
     def run_sampler(self):
@@ -371,6 +404,11 @@ class BackPop():
 #                 for k, v in zip(qc_list, range(0,10)):
 #                     ind_dict[v] = k
                 qcrit_array[ind_dict[param]] = params_in[param]
+            # and alpha: alpha1_1 -> alpha1[0], alpha1_2 -> alpha1[1]
+            elif param in ("alpha1_1", "alpha1_2"):
+                alpha1 = list(self.flags["alpha1"])        
+                alpha1[int(param[-1]) - 1] = params_in[param]
+                self.flags["alpha1"] = alpha1
             # otherwise just set the flag
             else:
                 self.flags[param] = params_in[param]

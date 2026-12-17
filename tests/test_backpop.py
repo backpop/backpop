@@ -78,3 +78,12 @@ def test_valid_likelihood_blob_shape(bp):
 def test_valid_likelihood_blob_not_all_nan(bp):
     ll, blob = bp.likelihood(VALID_PARAMS.copy())
     assert not np.all(np.isnan(blob))
+
+def test_sampled_alpha1_reaches_cosmic(bp):
+    from cosmic import _evolvebin
+    try:
+        bp.set_flags({"alpha1_1": 6.0})
+        bp.set_evolvebin_flags()
+        assert list(_evolvebin.cevars.alpha1) == [6.0, 1.0]
+    finally:
+        bp.flags = bp.init_flags.copy()
