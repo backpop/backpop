@@ -27,16 +27,14 @@ NATAL_KICK_TRANSLATOR = {
     "omega": 3
 }
 
-# sampled names that set one star's entry of a per-star COSMIC flag: name -> (flag, index)
-PER_STAR_FLAGS = {"alpha1_1": ("alpha1", 0), "alpha1_2": ("alpha1", 1)}
-
 # sampled names that BackPop handles itself (initial conditions, kick arrays, qcrit_array)
 SPECIAL_PARAMS = {"m1", "m2", "tb", "e", "metallicity", "tphys",
                   "vk1", "phi1", "theta1", "omega1", "vk2", "phi2", "theta2", "omega2",
-                  "qMSlo", "qMS", "qHG", "qGB", "qCHeB", "qAGB", "qTPAGB", "qHeMS", "qHeGB", "qHeAGB"}
+                  "qMSlo", "qMS", "qHG", "qGB", "qCHeB", "qAGB", "qTPAGB", "qHeMS", "qHeGB", "qHeAGB",
+                  "alpha1_1", "alpha1_2"}
 
 EXTRA_PHASE_TABLE_COLS = ["vsys_1_total", "vsys_2_total"]
-
+"alpha1_1", "alpha1_2"
 
 class BackPop():
     """Class to sample the joint distributions of initial binary parameters and binary interaction
@@ -117,7 +115,7 @@ class BackPop():
         print("\nPriors:")
         unused = []
         for name, lo, hi, log in zip(self.var["name"], self.var["min"], self.var["max"], self.var["log"]):
-            used = name in cosmic_flags or name in SPECIAL_PARAMS or name in PER_STAR_FLAGS
+            used = name in cosmic_flags or name in SPECIAL_PARAMS
             if not used:
                 unused.append(name)
             print(f"  {name:<20} " + (f"log10-uniform: 10^[{lo:g}, {hi:g}]" if log else f"uniform [{lo:g}, {hi:g}]")
