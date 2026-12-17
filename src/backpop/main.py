@@ -34,7 +34,7 @@ SPECIAL_PARAMS = {"m1", "m2", "tb", "e", "metallicity", "tphys",
                   "alpha1_1", "alpha1_2"}
 
 EXTRA_PHASE_TABLE_COLS = ["vsys_1_total", "vsys_2_total"]
-"alpha1_1", "alpha1_2"
+
 
 class BackPop():
     """Class to sample the joint distributions of initial binary parameters and binary interaction
