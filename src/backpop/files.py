@@ -1,5 +1,6 @@
 import ast
 import os
+import numpy as np
 from configparser import ConfigParser
 from cosmic.consts import BPP_COLUMNS, BCM_COLUMNS
 
@@ -76,10 +77,20 @@ def parse_inifile(ini_file):
     for k in ["verbose", "resume", "use_bcm"]:
         config[k] = config[k].lower() in ["true", "1", "yes"]
         
+    for k, default in [("timeout", np.inf), ("timeout_margin", 1800.0)]:
+        val = config.get(k, default)
+        config[k] = default if str(val).strip().lower() in ("", "none") else float(val)
+
+    if config["timeout_margin"] >= config["timeout"]:
+        raise ValueError(f"timeout_margin ({config['timeout_margin']:.0f} s) must be smaller than "
+                         f"timeout ({config['timeout']:.0f} s)")
+        
     # make sure all flags are the correct type
     flags = config_dict["bse"]
     for k, v in flags.items():
         flags[k] = _eval_div_only(ast.parse(v, mode='eval').body)
+    for k, v in config_dict["rand_seed"].items():
+        flags["randomseed"] = _eval_div_only(ast.parse(v, mode='eval').body)
     
     # set SSE dictionary
     sse = config_dict["sse"]
