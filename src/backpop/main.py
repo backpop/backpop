@@ -31,7 +31,7 @@ NATAL_KICK_TRANSLATOR = {
 SPECIAL_PARAMS = {"m1", "m2", "tb", "e", "metallicity", "tphys",
                   "vk1", "phi1", "theta1", "omega1", "vk2", "phi2", "theta2", "omega2",
                   "qMSlo", "qMS", "qHG", "qGB", "qCHeB", "qAGB", "qTPAGB", "qHeMS", "qHeGB", "qHeAGB",
-                  "alpha1_1", "alpha1_2"}
+                  "alpha1_1", "alpha1_2", "acc_lim_1", "acc_lim_2"}
 
 EXTRA_PHASE_TABLE_COLS = ["vsys_1_total", "vsys_2_total"]
 
