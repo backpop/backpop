@@ -409,6 +409,10 @@ class BackPop():
                 alpha1 = list(self.flags["alpha1"])        
                 alpha1[int(param[-1]) - 1] = params_in[param]
                 self.flags["alpha1"] = alpha1
+            elif param in ("acc_lim_1", "acc_lim_2"):
+                            acc_lim = list(self.flags["acc_lim"])        
+                            acc_lim[int(param[-1]) - 1] = params_in[param]
+                            self.flags["acc_lim"] = acc_lim
             # otherwise just set the flag
             else:
                 self.flags[param] = params_in[param]
