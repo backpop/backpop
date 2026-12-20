@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import time
 
 from scipy.stats import multivariate_normal
 import os.path
@@ -72,6 +73,8 @@ class BackPop():
     """
     def __init__(self, config_file='params.ini', verbose=None):
         
+        self.start_time = time.time()
+        
         self.config_file = config_file
 
         # parse the configuration ini file, set flags and config
@@ -132,6 +135,7 @@ class BackPop():
     def run_sampler(self):
         """Run the Nautilus sampler to sample the joint distribution of initial binary parameters
         and binary interaction assumptions."""
+        
         if self.config["verbose"]:
             print(f"Running sampling using multiprocessing with {self.config['n_threads']} threads")
     
@@ -162,9 +166,33 @@ class BackPop():
             filepath=filepath, 
             resume=self.config["resume"]
         )
-        
-        self.sampler.run(n_eff=self.config["n_eff"], verbose=self.config["verbose"], discard_exploration=True)
 
+        # The margin has to cover:
+        #   - the batch of likelihood calls still in flight when the timeout is reached
+        #     (nautilus only stops *starting* new likelihood calls)
+        #   - bound building and the final checkpoint write
+        #   - interpreter / import time before BackPop() was created
+        #   - posterior(), reshaping and saving posteriors.h5 if the run converges
+        margin = self.config.get("timeout_margin", 1800.0)      # seconds
+        remaining = self.config["timeout"] - (time.time() - self.start_time) - margin
+
+        if remaining <= 0:
+            print(f"No time left to sample (budget {self.config['timeout']:.0f} s, "
+                  f"margin {margin:.0f} s): exiting without touching {filepath}")
+            return
+
+        if self.config["verbose"] and np.isfinite(remaining):
+            print(f"Sampling for at most {remaining / 3600:.2f} h before stopping to write files")
+
+        finished = self.sampler.run(n_eff=self.config["n_eff"], verbose=self.config["verbose"],
+                                    discard_exploration=True, timeout=remaining)
+
+        if not finished:
+            # samples_out.hdf5 is complete and resumable
+            print(f"Stopped at the timeout (n_eff = {self.sampler.n_eff:.0f} of {self.config['n_eff']}). "
+                  f"Checkpoint is complete in {filepath}; resubmit with resume = True to continue.")
+            return
+        
         points, log_w, log_l, blobs = self.sampler.posterior(return_blobs=True)
 
         # get back the flat arrays
@@ -182,7 +210,7 @@ class BackPop():
         bpp.index = np.repeat(np.arange(bpp.shape[0] / self.config["n_bpp_rows"]), self.config["n_bpp_rows"]).astype(int)
         kick_info.index = np.repeat(np.arange(kick_info.shape[0] / KICK_SHAPE[0]), KICK_SHAPE[0]).astype(int)
         bcm_row.index = np.arange(bcm_row.shape[0])
-        
+
         # add bin_num
         bpp["bin_num"] = bpp.index
         kick_info["bin_num"] = kick_info.index
